@@ -53,10 +53,12 @@ const CONFIG = {
     email: "mvd20266199@g.kmou.ac.kr"
   },
 
-  // Gambar per bahasa (file gambar berada di tempat yang sama dengan index.html)
+  // Gambar per bahasa (file gambar berada di tempat yang sama dengan index.html).
+  // Nama file harus persis sama, termasuk huruf besar dan kecil.
+  // Jika gambar Korea belum diunggah, gambar Inggris yang tampil.
   FIGURES: {
     en: ["Figure_1_Reference_ROC.png", "Figure_2_Operating_modes.png", "Figure_3_Watch_handover.png"],
-    ko: ["Figure_1_Reference_ROC.png", "Figure_2_Operating_modes.png", "Figure_3_Watch_handover.png"]
+    ko: ["Figure_1_Reference_ROC_KO.png", "Figure_2_Operating_modes_KO.png", "Figure_3_Watch_handover_KO.png"]
   }
 };
 
@@ -1161,7 +1163,7 @@ function table(p, n, cols, cls) {
 }
 const SIZE = [[2000, 1120], [2000, 940], [2000, 660]];
 function figure(n) {
-  return `<figure class="fig"><button type="button" data-do="zoom" data-n="${n}" aria-label="${t("ui.enlarge", { n })}"><img src="${esc(CONFIG.FIGURES[S.lang][n - 1])}" width="${SIZE[n - 1][0]}" height="${SIZE[n - 1][1]}" alt="${t(`ui.fig${n}.alt`)}"></button><figcaption>${t(`fig${n}.caption`)}</figcaption></figure>`;
+  return `<figure class="fig"><button type="button" data-do="zoom" data-n="${n}" aria-label="${t("ui.enlarge", { n })}"><img src="${esc(CONFIG.FIGURES[S.lang][n - 1])}" data-fallback="${esc(CONFIG.FIGURES.en[n - 1])}" width="${SIZE[n - 1][0]}" height="${SIZE[n - 1][1]}" alt="${t(`ui.fig${n}.alt`)}"></button><figcaption>${t(`fig${n}.caption`)}</figcaption></figure>`;
 }
 function videos() {
   return `<div class="videos${CONFIG.VIDEOS.length === 1 ? " one" : ""}">` + CONFIG.VIDEOS.map((v, i) => {
@@ -1362,7 +1364,7 @@ function showZoom(n) {
   const big = innerWidth < 900;
   zoom.className = "zoom " + (big ? "big" : "fit");
   zoom.setAttribute("aria-label", raw(`fig${n}.caption`));
-  zoom.innerHTML = `<header>${btn("size", big ? "ui.zoomOut" : "ui.zoomIn", "alt")}${btn("closezoom", "ui.close", "alt")}</header><div class="pan" tabindex="0"><img src="${esc(CONFIG.FIGURES[S.lang][n - 1])}" alt="${t(`ui.fig${n}.alt`)}"></div>`;
+  zoom.innerHTML = `<header>${btn("size", big ? "ui.zoomOut" : "ui.zoomIn", "alt")}${btn("closezoom", "ui.close", "alt")}</header><div class="pan" tabindex="0"><img src="${esc(CONFIG.FIGURES[S.lang][n - 1])}" data-fallback="${esc(CONFIG.FIGURES.en[n - 1])}" alt="${t(`ui.fig${n}.alt`)}"></div>`;
   openD(zoom);
 }
 function reset() { store.clear(); Object.assign(S, { answers: {}, id: "", started: false, consent: false, practice: 0, fromReview: false, fail: "", done: "", saved: null, page: 0 }); }
@@ -1416,6 +1418,10 @@ document.addEventListener("change", e => {
   S.answers[x.name] = +x.value; save(); showErrors();
 });
 document.addEventListener("input", e => { if (e.target.id === "comment") { S.answers["Q7.2"] = e.target.value; save(); } });
+document.addEventListener("error", e => {   // gambar bahasa ini belum ada: pakai gambar Inggris
+  const x = e.target, f = x.dataset && x.dataset.fallback;
+  if (x.tagName === "IMG" && f && x.getAttribute("src") !== f) x.src = f;
+}, true);
 addEventListener("scroll", track, { passive: true });
 addEventListener("resize", () => { measure(); track(); });
 addEventListener("beforeunload", e => { if (S.sending || S.started && !S.done && !store.ok) { e.preventDefault(); e.returnValue = ""; } });
