@@ -21,10 +21,19 @@ const CONFIG = {
   OPEN:  "2027-01-11T00:00:00+09:00",
   CLOSE: "2027-01-25T23:59:59+09:00",
 
-  // Video. Isi link YouTube atau file MP4 (contoh: "videos/mass.mp4").
-  // Untuk menambah video, salin baris di bawah dan pisahkan dengan koma. Jika link "ko" kosong, link "en" yang dipakai.
+  // Video: satu untuk tiap bahasa. Isi link YouTube, link Google Drive,
+  // atau nama file MP4 yang diunggah di samping index.html (contoh: "video-en.mp4").
+  // Google Drive: akses file harus "Siapa saja yang memiliki link". OneDrive tidak didukung.
+  // Peserta hanya melihat video sesuai bahasa yang dipilih.
+  // Selama link suatu bahasa kosong, yang tampil di bahasa itu adalah "Video coming soon".
   VIDEOS: [
-    { title: { en: "", ko: "" }, link: { en: "", ko: "" } }
+    {
+      link: {
+        en: "https://youtu.be/o3hcT7KAzfk",   // <-- link video bahasa Inggris
+        ko: "https://youtu.be/CU7FqteDCao"    // <-- link video bahasa Korea
+      },
+      title: { en: "Concept of ROC Operation", ko: "Concept of ROC Operation" }   // judul di bawah video (boleh dikosongkan)
+    }
   ],
 
   // Pilihan durasi Part 6: selalu tiga nilai, dari pendek ke panjang.
@@ -1157,10 +1166,12 @@ function figure(n) {
 function videos() {
   return `<div class="videos${CONFIG.VIDEOS.length === 1 ? " one" : ""}">` + CONFIG.VIDEOS.map((v, i) => {
     const pick = o => typeof o === "string" ? o : (o && (o[S.lang] || "")) || "";
-    const link = (pick(v.link) || (v.link && v.link.en) || "").trim(), named = pick(v.title) || (CONFIG.VIDEOS.length > 1 ? raw("ui.video", { n: i + 1 }) : ""), title = named || raw("videos.h");
+    const link = pick(v.link).trim(), named = pick(v.title) || (CONFIG.VIDEOS.length > 1 ? raw("ui.video", { n: i + 1 }) : ""), title = named || raw("videos.h");
     const y = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/.exec(link);
-    const inner = y ? `<iframe src="https://www.youtube-nocookie.com/embed/${y[1]}?rel=0&amp;hl=${S.lang}" title="${esc(title)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`
-      : link ? `<video src="${esc(link)}" controls playsinline preload="metadata" aria-label="${esc(title)}"></video>`
+    const d = /drive\.google\.com\/(?:file\/(?:u\/\d+\/)?d\/|(?:open|uc)\?(?:.*&)?id=)([\w-]{20,})/.exec(link), key = /[?&]resourcekey=([\w-]+)/.exec(link);
+    const src = y ? `https://www.youtube-nocookie.com/embed/${y[1]}?rel=0&hl=${S.lang}` : d ? `https://drive.google.com/file/d/${d[1]}/preview${key ? "?resourcekey=" + key[1] : ""}` : "";
+    const inner = src ? `<iframe src="${esc(src)}" title="${esc(title)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`
+      : /\.(mp4|m4v|webm)([?#]|$)/i.test(link) ? `<video src="${esc(link)}" controls playsinline preload="metadata" aria-label="${esc(title)}"></video>`
       : `<span>${t("ui.videoSoon")}</span>`;
     return `<figure><div class="frame">${inner}</div>${named ? `<figcaption>${esc(named)}</figcaption>` : ""}</figure>`;
   }).join("") + `</div>`;
